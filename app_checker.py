@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Mac App Checker - scans /Applications and checks for updates"""
 
-__version__ = "2.5.1"
+__version__ = "2.5.2"
 
 import os, plistlib, json, subprocess, time, re, sys, tempfile, threading, signal, shlex
 import logging
@@ -315,6 +315,8 @@ def is_newer(installed, latest_raw):
 def get_status(app):
     if app.get('source') == 'Apple':
         return 'system'
+    if app.get('vendor_managed') and not app.get('latest'):
+        return 'vendor'
     if not app.get('latest'):
         return 'unknown'
     if versions_equal(app['installed'], app['latest']):
@@ -1059,7 +1061,8 @@ def check_one_app(app):
         # self-updates via Sparkle (e.g. DuckDuckGo Catalyst) — don't route to App Store.
         mas_app = True
         if source == 'Sparkle':
-            vendor_managed = True  # Sparkle apps self-update; never route to App Store
+            vendor_managed = True   # Sparkle apps self-update; never route to App Store
+            latest = None           # Sparkle feed may show staged/unreleased versions
 
     else:
         token = normalize_to_token(name)
