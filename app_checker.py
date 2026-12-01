@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Mac App Checker - scans /Applications and checks for updates"""
 
-__version__ = "2.5.0"
+__version__ = "2.5.1"
 
 import os, plistlib, json, subprocess, time, re, sys, tempfile, threading, signal, shlex
 import logging
@@ -1054,8 +1054,12 @@ def check_one_app(app):
         if source != 'Sparkle':
             source = 'App Store'
         homepage = f'https://apps.apple.com/app/id{apple_id}' if apple_id else f'https://itunes.apple.com/app?bundleId={bundle_id}'
-        # Always flag as App Store for update purposes, regardless of version-detection source
+        # Flag as App Store for update purposes, unless version came from Sparkle.
+        # If iTunes only returned an iOS result and we fell back to Sparkle, the app
+        # self-updates via Sparkle (e.g. DuckDuckGo Catalyst) — don't route to App Store.
         mas_app = True
+        if source == 'Sparkle':
+            vendor_managed = True  # Sparkle apps self-update; never route to App Store
 
     else:
         token = normalize_to_token(name)
