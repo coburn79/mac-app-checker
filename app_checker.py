@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Mac App Checker - scans /Applications and checks for updates"""
 
-__version__ = "2.5.2"
+__version__ = "2.5.3"
 
-import os, plistlib, json, subprocess, time, re, sys, tempfile, threading, signal, shlex
+import os, plistlib, json, subprocess, time, re, sys, tempfile, threading, signal, shlex, functools
 import logging
 import logging.handlers
 import concurrent.futures
@@ -56,9 +56,10 @@ def safe_print(*args, **kwargs):
 def open_dashboard_browser(url):
     """Open url in Chrome/Firefox if available (they don't warn about HTTP localhost)."""
     for name in ['Google Chrome', 'Firefox', 'Arc', 'Brave Browser']:
-        if os.path.exists(f'/Applications/{name}.app'):
-            subprocess.run(['open', '-a', name, url], capture_output=True)
-            return
+        for base in ('/Applications', os.path.expanduser('~/Applications')):
+            if os.path.exists(os.path.join(base, f'{name}.app')):
+                subprocess.run(['open', '-a', name, url], capture_output=True)
+                return
     import webbrowser
     webbrowser.open(url)
 
@@ -129,6 +130,7 @@ def fetch_url_text(url, timeout=10):
         pass
     return None
 
+@functools.lru_cache(maxsize=256)
 def fetch_cask(token):
     d = fetch_url(f'https://formulae.brew.sh/api/cask/{token}.json')
     return d if d and 'version' in d else None
@@ -1013,6 +1015,11 @@ def check_one_app(app):
     if bundle_id in APPLE_SYSTEM_BUNDLES:
         source = 'Apple'
 
+    elif bundle_id.startswith('com.apple.') and not is_app_store_app(app['path']):
+        # Catches all built-in Apple apps (Calculator, Maps, Calendar, etc.)
+        # that aren't on the App Store — avoids them cluttering "Can't Check"
+        source = 'Apple'
+
     elif bundle_id.startswith(MICROSOFT_BUNDLE_PREFIX):
         # Use build_version for Microsoft apps (CFBundleVersion matches cask)
         if app.get('build_version'):
@@ -1225,9 +1232,6 @@ def serve_dashboard():
         def do_OPTIONS(self):
             try:
                 self.send_response(204)
-                self.send_header('Access-Control-Allow-Origin', '*')
-                self.send_header('Access-Control-Allow-Methods', 'POST, GET, OPTIONS')
-                self.send_header('Access-Control-Allow-Headers', 'Content-Type')
                 self.end_headers()
             except (BrokenPipeError, OSError):
                 pass
