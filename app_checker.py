@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Mac App Checker - scans /Applications and checks for updates"""
 
-__version__ = "2.5.3"
+__version__ = "2.5.4"
 
 import os, plistlib, json, subprocess, time, re, sys, tempfile, threading, signal, shlex, functools
 import logging
@@ -84,6 +84,9 @@ CASK_OVERRIDES = {
     'postman': 'postman', 'tableplus': 'tableplus', 'bbedit': 'bbedit',
     'nova': 'nova', 'nordvpn': 'nordvpn', 'expressvpn': 'expressvpn',
     'handbrake': 'handbrake', 'imageoptim': 'imageoptim',
+    # Disambiguation: two apps named "Gemini" — must be explicit
+    'gemini': 'google-gemini',   # Google Gemini AI app
+    'gemini 2': 'gemini',        # MacPaw Gemini 2 (duplicate finder)
 }
 
 MICROSOFT_BUNDLE_PREFIX = 'com.microsoft.'
@@ -204,6 +207,8 @@ VENDOR_MANAGED_BUNDLES = {
     # Browsers (self-updating)
     'org.mozilla.firefox', 'com.google.Chrome', 'com.microsoft.edgemac',
     'com.operasoftware.Opera', 'com.brave.Browser',
+    # Google apps (self-updating like Chrome)
+    'com.google.GeminiMacOS',
     # Other self-managed
     'com.getdropbox.dropbox', 'us.zoom.xos', 'com.teamviewer.TeamViewer',
 }
